@@ -69,6 +69,15 @@ export default {
         varroaOnBeeUrl: process.env.VARROA_ON_BEE_URL || 'http://models-varroa-on-bee:8752'
     },
 
+    // TypeSafe System One ("jev") classifier, https://docs.typesafe.ai/images
+    // Without an API key queen cell classification is switched off.
+    jev: {
+        apiKey: process.env.TYPESAFE_API_KEY || "",
+        url: process.env.JEV_URL || "https://api.typesafe.ai/v1/systemone",
+        // pinned: probabilities shift between releases, so upgrade on purpose
+        model: process.env.JEV_MODEL || "jev-1.16.0",
+    },
+
     gemini: {
         apiKey: process.env.GEMINI_API_KEY || "",
         model: process.env.GEMINI_HIVE_MODEL || process.env.GEMINI_MODEL || "gemini-3.1-pro",

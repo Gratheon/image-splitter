@@ -62,6 +62,13 @@ export default {
         varroaOnBeeUrl: process.env.VARROA_ON_BEE_URL || "http://models-varroa-on-bee:8752",
     },
 
+    // never call the paid API from tests
+    jev: {
+        apiKey: "",
+        url: "http://127.0.0.1:1/systemone",
+        model: "jev-test",
+    },
+
     gemini: {
         apiKey: process.env.GEMINI_API_KEY || "",
         model: process.env.GEMINI_HIVE_MODEL || process.env.GEMINI_MODEL || "gemini-3.1-pro",

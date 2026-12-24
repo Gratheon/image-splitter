@@ -16,3 +16,9 @@ export type DetectedRectangle = {
 	y2: number
 	c: number // confidence
 }
+
+// whole-photo classification: a queen cup is present, its position is unknown
+export type QueenCupPresence = {
+	n: string, // class, 10 - queen cup
+	c: number // confidence
+}

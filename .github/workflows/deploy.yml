@@ -55,4 +55,6 @@ jobs:
 
       - name: restart
         working-directory: /www/image-splitter/
+        env:
+          TYPESAFE_API_KEY: ${{ secrets.TYPESAFE_API_KEY }}
         run: chmod +x restart.sh && ./restart.sh
