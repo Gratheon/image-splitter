@@ -4,6 +4,7 @@ import {logger} from '../logger';
 import {storage} from "./storage";
 import fileModel from './file';
 import * as imageModel from "../models/image";
+import jobs, {TYPE_BEES, TYPE_CELLS, TYPE_DRONES, TYPE_QUEENS, TYPE_VARROA} from "./jobs";
 
 import {MIN_VARROA_CONFIDENCE} from "../workers/detectVarroa";
 import {roundToDecimal} from "../workers/common/common";
@@ -528,6 +529,59 @@ const frameSideModel = {
         );
         // Removed Redis publish for AI confirmation update
         return true;
+    },
+
+    // Removes only the current photo: rows with inspection_id are the history of past inspections.
+    // The files row and S3 object are kept, because S3 keys are content hashes
+    // and the same object can be shared by several uploads of the user.
+    removeFile: async function (frameSideId: number, fileId: number, uid: number): Promise<boolean> {
+        return await storage().tx(async (tx) => {
+            const removed = await tx.query(
+                sql`DELETE FROM files_frame_side_rel
+                    WHERE frame_side_id = ${frameSideId}
+                      AND file_id = ${fileId}
+                      AND user_id = ${uid}
+                      AND inspection_id IS NULL
+                    RETURNING file_id`
+            );
+
+            if (removed.length === 0) {
+                return false;
+            }
+
+            await tx.query(
+                sql`DELETE FROM files_frame_side_cells
+                    WHERE frame_side_id = ${frameSideId}
+                      AND file_id = ${fileId}
+                      AND user_id = ${uid}
+                      AND inspection_id IS NULL`
+            );
+            await tx.query(
+                sql`DELETE FROM files_frame_side_queen_cups
+                    WHERE frame_side_id = ${frameSideId}
+                      AND file_id = ${fileId}
+                      AND user_id = ${uid}
+                      AND inspection_id IS NULL`
+            );
+
+            const otherUsages = await tx.query(
+                sql`SELECT file_id FROM files_frame_side_rel WHERE file_id = ${fileId}
+                    UNION ALL
+                    SELECT file_id FROM files_box_rel WHERE file_id = ${fileId}
+                    LIMIT 1`
+            );
+
+            if (otherUsages.length === 0) {
+                await tx.query(
+                    sql`DELETE FROM files_hive_rel
+                        WHERE file_id = ${fileId}
+                          AND user_id = ${uid}`
+                );
+                await jobs.cancelPending(tx, [TYPE_BEES, TYPE_DRONES, TYPE_CELLS, TYPE_QUEENS, TYPE_VARROA], fileId);
+            }
+
+            return true;
+        });
     },
 
     cloneFramesForInspection: async function (frameSideIDs: number[], inspectionId: number, uid: number) {
