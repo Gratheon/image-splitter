@@ -11,10 +11,11 @@ import frameSideQueenCupsModel from '../models/frameSideQueenCups';
 import boxFileModel from '../models/boxFile';
 import beekeeper from '../models/ai-beekeeper';
 import detectionSettingsModel from '../models/detectionSettings';
+import { isJevConfigured } from '../models/jev';
 import { sendPopulationMetrics } from '../models/telemetryClient';
 
 import uploadFrameSide, { uploadApiaryPhoto } from "./upload-frame-side";
-import jobs, {TYPE_BEES, TYPE_DRONES, TYPE_CELLS, TYPE_QUEENS, TYPE_VARROA, TYPE_VARROA_BOTTOM} from "../models/jobs";
+import jobs, {TYPE_BEES, TYPE_DRONES, TYPE_CELLS, TYPE_QUEENS, TYPE_CUPS, TYPE_VARROA, TYPE_VARROA_BOTTOM} from "../models/jobs";
 import { wrapGraphqlResolversWithMetrics } from "../metrics";
 
 const OWNER_LOOKUP_RETRY_DELAYS_MS = [0, 100, 250, 500, 1000];
@@ -246,7 +247,12 @@ const baseResolvers = {
         },
         isQueenCupsDetectionComplete: async (parent, _, {uid}) => {
             const fileId = await resolvers.FrameSideFile._resolveFileIdForCompletion(parent, uid);
-            return Boolean(fileId)
+            if (!fileId) {
+                 return false;
+            }
+            // Files uploaded while classification was off have no job and never will: report them
+            // as done, otherwise the UI shows an endless loader
+            return !(await jobs.isPending(TYPE_CUPS, fileId))
         },
         isQueenDetectionComplete: async (parent, _, {uid}) => {
             const fileId = await resolvers.FrameSideFile._resolveFileIdForCompletion(parent, uid);
@@ -395,6 +401,11 @@ const baseResolvers = {
                 jobs.addJob(TYPE_CELLS, normalizedFileId, detectionPayload, 3),
                 jobs.addJob(TYPE_QUEENS, normalizedFileId, detectionPayload, 5)
             ]);
+
+            if (isJevConfigured()) {
+                await frameSideQueenCupsModel.addFrameCups(normalizedFileId, normalizedFrameSideId, effectiveUidNumber);
+                await jobs.addJob(TYPE_CUPS, normalizedFileId, detectionPayload, 5);
+            }
 
             return true
         },
