@@ -118,6 +118,7 @@ The service exposes a GraphQL endpoint, typically accessed via the federated `gr
 
 *   `uploadFrameSide(file: Upload!): File`: Uploads a frame side image. Initiates the processing pipeline by creating relevant jobs (resize, detections).
 *   `addFileToFrameSide(frameSideId: ID!, fileId: ID!, hiveId: ID!): Boolean`: Associates an uploaded file with a specific frame side and hive.
+*   `removeFileFromFrameSide(frameSideId: ID!, fileId: ID!): Boolean!`: Removes the current photo of a frame side with its detections and cancels its pending detection jobs. Photos of past inspections are kept, and the uploaded file itself stays in S3 and in the `files` table.
 *   `filesStrokeEditMutation(files: [FilesUpdateInput]): Boolean`: Saves user-drawn annotations on an image.
 *   `updateFrameSideCells(cells: FrameSideCellsInput!): Boolean!`: Allows manual correction of detected cell percentages.
 *   `confirmFrameSideQueen(frameSideId: ID!, isConfirmed: Boolean!): Boolean!`: Manually confirms or denies the presence of a queen on a frame side.

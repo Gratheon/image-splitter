@@ -399,6 +399,22 @@ const baseResolvers = {
             return true
         },
 
+        removeFileFromFrameSide: async (_, {frameSideId, fileId}, {uid}) => {
+            if (!uid) {
+                throw new Error('Authentication required');
+            }
+
+            const normalizedFrameSideId = parseGraphQLId(frameSideId);
+            const normalizedFileId = parseGraphQLId(fileId);
+
+            if (normalizedFrameSideId === null || normalizedFileId === null) {
+                logger.error("Invalid IDs passed to removeFileFromFrameSide", {frameSideId, fileId});
+                throw new Error("Invalid frame side or file id");
+            }
+
+            return await frameSideModel.removeFile(normalizedFrameSideId, normalizedFileId, Number(uid));
+        },
+
         addFileToBox: async (_, {boxId, fileId, hiveId, boxType}, {uid}) => {
             await boxFileModel.addBoxRelation(fileId, boxId, uid);
             await fileModel.addHiveRelation(fileId, hiveId, uid);

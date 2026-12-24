@@ -78,6 +78,17 @@ const jobsModel = {
     }
   },
 
+  // Drops jobs that no worker has picked up yet. Running jobs are left to finish.
+  cancelPending: async function (tx, names: string[], refId: number) {
+    await tx.query(
+      sql`DELETE FROM jobs
+                WHERE name = ANY(${names}::text[])
+                  AND ref_id = ${refId}
+                  AND process_start_time IS NULL
+                  AND process_end_time IS NULL`,
+    );
+  },
+
   startDetection: async function (tx, name: string, refId: number) {
     logger.info(`starting job`, { name, refId });
     await tx.query(
