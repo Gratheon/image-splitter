@@ -81,7 +81,7 @@ export default async function resizeOriginalToThumbnails(file_id: number, { uid,
     if (resultMap) { // Check if resultMap is not null
         await measureProcessingStep("resize.upload_and_store", async () => {
             for await (let [maxDimension, outputPath] of resultMap) {
-                await upload(outputPath, `${uid}/${hash}/${maxDimension}${ext ? "." + ext : ''}`)
+                await upload(outputPath, `${fileModel.getStorageUserId(fileData)}/${hash}/${maxDimension}${ext ? "." + ext : ''}`)
                 await fileResizeModel.insertResize(file_id, maxDimension);
 
                 // delete *resized* file

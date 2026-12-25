@@ -24,7 +24,7 @@ export default {
                 ? await storage().query(
                     sql`SELECT fbr.box_id, fbr.file_id, fbr.user_id, fbr.inspection_id, fbr.added_time,
                                fhr.hive_id,
-                               f.hash, f.ext, f.user_id as file_user_id
+                               f.hash, f.ext, COALESCE(f.storage_user_id, f.user_id) as file_user_id
                        FROM files_box_rel fbr
                        JOIN files f ON f.id = fbr.file_id
                        LEFT JOIN files_hive_rel fhr ON fhr.file_id = fbr.file_id AND fhr.user_id = fbr.user_id
@@ -36,7 +36,7 @@ export default {
                 : await storage().query(
                     sql`SELECT fbr.box_id, fbr.file_id, fbr.user_id, fbr.inspection_id, fbr.added_time,
                                fhr.hive_id,
-                               f.hash, f.ext, f.user_id as file_user_id
+                               f.hash, f.ext, COALESCE(f.storage_user_id, f.user_id) as file_user_id
                        FROM files_box_rel fbr
                        JOIN files f ON f.id = fbr.file_id
                        LEFT JOIN files_hive_rel fhr ON fhr.file_id = fbr.file_id AND fhr.user_id = fbr.user_id
@@ -59,7 +59,7 @@ export default {
     async getBoxFileByFileId(fileId: number) {
         try {
             const result = await storage().query(
-                sql`SELECT fbr.*, f.hash, f.ext, f.user_id as file_user_id
+                sql`SELECT fbr.*, f.hash, f.ext, COALESCE(f.storage_user_id, f.user_id) as file_user_id
                     FROM files_box_rel fbr
                     JOIN files f ON f.id = fbr.file_id
                     WHERE fbr.file_id = ${fileId}

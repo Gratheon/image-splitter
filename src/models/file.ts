@@ -4,11 +4,17 @@ import { storage } from "./storage";
 import config from "../config/index";
 
 const fileModel = {
+  /** S3 folder of the photo. Differs from the owner after a hive transfer. */
+  getStorageUserId(file) {
+    return file.storage_user_id ?? file.user_id;
+  },
+
   getUrl(file) {
+    const folder = fileModel.getStorageUserId(file);
     if (file.url_version == 1) {
-      return `${config.aws.url.public}${file.user_id}/${file.filename}`
+      return `${config.aws.url.public}${folder}/${file.filename}`
     } else {
-      return `${config.aws.url.public}${file.user_id}/${file.hash}/original${file.ext ? "." + file.ext : ''}`
+      return `${config.aws.url.public}${folder}/${file.hash}/original${file.ext ? "." + file.ext : ''}`
     }
   },
 
@@ -20,7 +26,7 @@ const fileModel = {
 
   getByFrameSideId: async function (id, uid) {
     const result = await storage().query(
-      sql`SELECT t2.id, t2.width, t2.height, t2.url_version, t2.ext, t2.hash, t2.user_id
+      sql`SELECT t2.id, t2.width, t2.height, t2.url_version, t2.ext, t2.hash, t2.user_id, t2.storage_user_id
 
 			FROM files_frame_side_rel t1
 			LEFT JOIN files t2 ON t1.file_id = t2.id
@@ -45,7 +51,7 @@ const fileModel = {
   getByFrameSideAndInspectionId: async function (id, inspectionId, uid) {
     const result = await storage().query(
       sql`SELECT t1.user_id, t2.filename, t1."strokeHistory", t1.detected_bees, 
-      t2.id, t2.width, t2.height, t2.url_version, t2.ext, t2.hash, t2.user_id,
+      t2.id, t2.width, t2.height, t2.url_version, t2.ext, t2.hash, t2.user_id, t2.storage_user_id,
       t3.cells
 
 			FROM files_frame_side_rel t1
@@ -120,7 +126,7 @@ const fileModel = {
 
   getByHiveId: async function (hiveId, uid) {
     const files = await storage().query(
-      sql`SELECT t2.id, t2.user_id, t2.filename, t2.url_version, t2.hash, t2.ext,
+      sql`SELECT t2.id, t2.user_id, t2.storage_user_id, t2.filename, t2.url_version, t2.hash, t2.ext,
         t3.frame_side_id, t3."strokeHistory"
       FROM files t2
       INNER JOIN files_frame_side_rel t3 ON t3.file_id = t2.id AND t3.inspection_id IS NULL
@@ -155,7 +161,7 @@ const fileModel = {
 
   getById: async function (id, uid) {
     const result = await storage().query(
-      sql`SELECT id, user_id, filename, hash, url_version, ext, width, height -- Select all needed fields
+      sql`SELECT id, user_id, storage_user_id, filename, hash, url_version, ext, width, height -- Select all needed fields
 			FROM files
 			WHERE id=${id} and user_id=${uid}
 			LIMIT 1`

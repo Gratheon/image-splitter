@@ -39,6 +39,12 @@ describe('file model', () => {
         ).toContain('/99/abc123/original.png');
     });
 
+    test('getUrl keeps the original folder after the photo changed the owner', () => {
+        expect(
+            fileModel.getUrl({ url_version: 2, user_id: 5, storage_user_id: 99, hash: 'abc123', ext: 'png' })
+        ).toContain('/99/abc123/original.png');
+    });
+
     test('getHiveStatistics combines frame-side and varroa-bottom counts', async () => {
         mockQuery
             .mockResolvedValueOnce([

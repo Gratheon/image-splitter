@@ -15,7 +15,7 @@ export default {
 
 	getResizes: async function (file_id, uid) {
 		const rows = await storage().query(
-			sql`SELECT files_resized.id, files_resized.max_dimension_px, files.hash, files.user_id, files.ext
+			sql`SELECT files_resized.id, files_resized.max_dimension_px, files.hash, COALESCE(files.storage_user_id, files.user_id) AS storage_user_id, files.ext
 				FROM files_resized 
 				INNER JOIN files ON files.id = files_resized.file_id
 				WHERE file_id=${file_id} and user_id=${uid}`
@@ -29,7 +29,7 @@ export default {
 				id: row.id,
 				file_id: file_id,
 				max_dimension_px: row.max_dimension_px,
-				url: `${config.aws.url.public}${row.user_id}/${row.hash}/${row.max_dimension_px}${row.ext ? "." + row.ext : ''}`,
+				url: `${config.aws.url.public}${row.storage_user_id}/${row.hash}/${row.max_dimension_px}${row.ext ? "." + row.ext : ''}`,
 			});
 		}
 		return result;

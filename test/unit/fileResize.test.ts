@@ -29,8 +29,8 @@ describe('fileResize model', () => {
 
   test('getResizes maps DB rows to FileResize objects', async () => {
     mockQuery.mockResolvedValue([
-      { id: 1, max_dimension_px: 512, hash: 'abc', user_id: 9, ext: 'jpg' },
-      { id: 2, max_dimension_px: 128, hash: 'def', user_id: 9, ext: null },
+      { id: 1, max_dimension_px: 512, hash: 'abc', storage_user_id: 9, ext: 'jpg' },
+      { id: 2, max_dimension_px: 128, hash: 'def', storage_user_id: 9, ext: null },
     ]);
 
     const resizes = await fileResizeModel.getResizes(88, 9);

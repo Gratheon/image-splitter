@@ -36,7 +36,8 @@ export default {
                        t2.height,
                        t2.hash,
                        t2.url_version,
-                       t2.ext
+                       t2.ext,
+                       COALESCE(t2.storage_user_id, t2.user_id) AS storage_user_id
                 FROM files_frame_side_queen_cups t1
                          LEFT JOIN files t2 ON t1.file_id = t2.id
                 WHERE t1.file_id = ${file_id}

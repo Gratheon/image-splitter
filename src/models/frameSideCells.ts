@@ -40,7 +40,7 @@ const cellModel = {
 	getCellsByFileId: async function (file_id:number) : Promise<FirstUnprocessedFile | null>{
 		const result = await storage().query(
 			sql`SELECT t1.user_id, t1.file_id, t1.frame_side_id, 
-					t2.filename, t2.width, t2.height, t2.hash, t2.url_version, t2.ext,
+					t2.filename, t2.width, t2.height, t2.hash, t2.url_version, t2.ext, COALESCE(t2.storage_user_id, t2.user_id) AS storage_user_id,
 					t3.hive_id
 				FROM files_frame_side_cells t1
 				LEFT JOIN files t2 ON t1.file_id = t2.id

@@ -76,7 +76,7 @@ function withVerdict(stored: StoredCondition[] | null): FrameCondition[] | null 
 async function getCurrentFile(frameSideId: number, uid: number) {
     const rows = await storage().query(
         sql`SELECT t1.user_id, t1.file_id, t1.conditions,
-                   t2.filename, t2.width, t2.height, t2.hash, t2.url_version, t2.ext
+                   t2.filename, t2.width, t2.height, t2.hash, t2.url_version, t2.ext, COALESCE(t2.storage_user_id, t2.user_id) AS storage_user_id
             FROM files_frame_side_rel t1
                      INNER JOIN files t2 ON t1.file_id = t2.id
             WHERE t1.frame_side_id = ${frameSideId}

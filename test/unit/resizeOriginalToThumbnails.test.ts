@@ -35,6 +35,7 @@ jest.mock('../../src/models/file', () => ({
   default: {
     getById: jest.fn(),
     getUrl: jest.fn(),
+    getStorageUserId: jest.fn(),
   },
 }));
 

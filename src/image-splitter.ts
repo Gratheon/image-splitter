@@ -21,6 +21,7 @@ import {createLoaders} from "./graphql/dataloader";
 import config from "./config/index";
 import {fastifyLogger, logger} from "./logger";
 import "./sentry";
+import { registerInternalApi } from "./internal-api";
 import { sql } from "@databases/pg";
 import { publisher } from "./redisPubSub";
 import {
@@ -313,6 +314,8 @@ async function repopulateRedisQueue() {
         postgres: isStorageConnected() ? 'connected' : 'disconnected'
       };
     });
+
+    registerInternalApi(app);
 
     // Add documentation page handler
     app.get('/', async (request, reply) => {
