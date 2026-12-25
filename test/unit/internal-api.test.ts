@@ -4,7 +4,7 @@ import jwt from 'jsonwebtoken';
 
 import config from '../../src/config/index';
 import { verifyServiceToken } from '../../src/internal-api';
-import { isHiveMediaTransfer } from '../../src/models/hiveTransfer';
+import { isHiveMediaTransfer, isInspectionMediaCopy } from '../../src/models/hiveTransfer';
 
 const ACTION = 'transfer-hive-media';
 const payload = { fromUserId: 1, toUserId: 2, hiveId: 3, frameSideIds: [4], boxIds: [] };
@@ -33,6 +33,14 @@ describe('internal api', () => {
         expect(isHiveMediaTransfer(payload)).toBe(true);
         expect(isHiveMediaTransfer({ ...payload, toUserId: '2' })).toBe(false);
         expect(isHiveMediaTransfer({ ...payload, boxIds: [0] })).toBe(false);
+        expect(isHiveMediaTransfer({ ...payload, inspectionIds: [5] })).toBe(true);
+        expect(isHiveMediaTransfer({ ...payload, inspectionIds: ['5'] })).toBe(false);
         expect(isHiveMediaTransfer(null)).toBe(false);
+
+        const copy = { fromUserId: 1, toUserId: 2, hiveId: 3, inspectionCopies: [{ fromId: 4, toId: 5 }] };
+        expect(isInspectionMediaCopy(copy)).toBe(true);
+        expect(isInspectionMediaCopy({ ...copy, inspectionCopies: [] })).toBe(true);
+        expect(isInspectionMediaCopy({ ...copy, inspectionCopies: [{ fromId: 4 }] })).toBe(false);
+        expect(isInspectionMediaCopy(payload)).toBe(false);
     });
 });

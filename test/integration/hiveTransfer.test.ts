@@ -1,7 +1,10 @@
 import { describe, expect, it } from '@jest/globals';
 
 import fileModel from '../../src/models/file';
-import { transferHiveMedia } from '../../src/models/hiveTransfer';
+import fileResizeModel from '../../src/models/fileResize';
+import frameSideModel from '../../src/models/frameSide';
+import frameSideCellsModel from '../../src/models/frameSideCells';
+import { copyInspectionMedia, transferHiveMedia } from '../../src/models/hiveTransfer';
 import { sql, storage } from '../../src/models/storage';
 import { nextId, registerResolverIntegrationLifecycle } from './resolvers/helpers';
 
@@ -71,5 +74,66 @@ describe('transferHiveMedia (integration)', () => {
     await transferHiveMedia({ ...media, fromUserId: second, toUserId: third });
 
     expect(await ownersOf(photo)).toEqual([third, first]);
+  });
+});
+
+describe('copyInspectionMedia (integration)', () => {
+  registerResolverIntegrationLifecycle();
+
+  async function archive(fileId: number, frameSideId: number, uid: number, inspectionId: number) {
+    await storage().query(sql`
+      UPDATE files_frame_side_rel SET worker_bee_count = 42, detected_bees = '[{"n":"0"}]'::jsonb WHERE file_id = ${fileId}`);
+    await storage().query(sql`
+      INSERT INTO files_frame_side_cells (file_id, frame_side_id, user_id, brood) VALUES (${fileId}, ${frameSideId}, ${uid}, 37)`);
+    await storage().query(sql`
+      INSERT INTO files_frame_side_queen_cups (file_id, frame_side_id, user_id, cups) VALUES (${fileId}, ${frameSideId}, ${uid}, '[1]'::jsonb)`);
+    await storage().query(sql`INSERT INTO files_resized (file_id, max_dimension_px) VALUES (${fileId}, 128)`);
+    for (const table of [sql`files_frame_side_rel`, sql`files_frame_side_cells`, sql`files_frame_side_queen_cups`]) {
+      await storage().query(sql`UPDATE ${table} SET inspection_id = ${inspectionId} WHERE file_id = ${fileId}`);
+    }
+  }
+  const filesOf = async (uid: number) =>
+    (await storage().query(sql`SELECT id FROM files WHERE user_id = ${uid} ORDER BY id`)).map((row) => row.id);
+
+  it('gives both owners the photos of past inspections', async () => {
+    const [fromUserId, toUserId, thirdUserId, strangerId, oldHiveId, hiveId, frameSideId, fromId, toId] =
+      Array.from({ length: 9 }, nextId);
+    const archived = await insertFile(fromUserId, oldHiveId, { frameSideId });
+    await archive(archived, frameSideId, fromUserId, fromId);
+    const current = await insertFile(fromUserId, oldHiveId, { frameSideId });
+    const foreign = await insertFile(strangerId, oldHiveId, { frameSideId });
+    await archive(foreign, frameSideId, strangerId, fromId);
+
+    const copy = { fromUserId, toUserId, hiveId, inspectionCopies: [{ fromId, toId }] };
+    // Overlapping calls and retries must not produce duplicates
+    await Promise.all([copyInspectionMedia(copy), copyInspectionMedia(copy)]);
+    await copyInspectionMedia(copy);
+
+    expect(await filesOf(fromUserId)).toEqual([archived, current]);
+    const received = await filesOf(toUserId);
+    expect(received).toHaveLength(1);
+    expect(await ownersOf(received[0])).toEqual([toUserId, fromUserId]);
+
+    const views = [];
+    for (const [uid, inspectionId] of [[fromUserId, fromId], [toUserId, toId]]) {
+      expect(await frameSideModel.getFrameSides([], inspectionId, uid)).toEqual([{ frameSideId, inspectionId }]);
+      const file = await fileModel.getByFrameSideAndInspectionId(frameSideId, inspectionId, uid);
+      const cells = await frameSideCellsModel.getByFrameSideAndInspectionId(frameSideId, inspectionId, uid);
+      const resizes = await fileResizeModel.getResizes(file.id, uid);
+      views.push([file.url, file.detected_bees, cells.broodPercent, resizes.map((resize) => resize.url)]);
+    }
+    expect(views[1]).toEqual(views[0]);
+    expect(views[1][3]).toHaveLength(1);
+    expect(await storage().query(sql`
+      SELECT r.worker_bee_count, q.cups FROM files_frame_side_rel r
+      INNER JOIN files_frame_side_queen_cups q ON q.file_id = r.file_id AND q.inspection_id = r.inspection_id
+      WHERE r.file_id = ${received[0]}`)).toEqual([{ worker_bee_count: 42, cups: [1] }]);
+
+    // The received hive has other frames, its copied photos are found through the inspections
+    await transferHiveMedia({
+      fromUserId: toUserId, toUserId: thirdUserId, hiveId, frameSideIds: [], boxIds: [], inspectionIds: [toId],
+    });
+    expect(await ownersOf(received[0])).toEqual([thirdUserId, fromUserId]);
+    expect(await ownersOf(archived)).toEqual([fromUserId, null]);
   });
 });
