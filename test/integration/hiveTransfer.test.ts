@@ -4,7 +4,7 @@ import fileModel from '../../src/models/file';
 import fileResizeModel from '../../src/models/fileResize';
 import frameSideModel from '../../src/models/frameSide';
 import frameSideCellsModel from '../../src/models/frameSideCells';
-import { copyInspectionMedia, transferHiveMedia } from '../../src/models/hiveTransfer';
+import { copyInspectionMedia, moveFramePhotos, transferHiveMedia } from '../../src/models/hiveTransfer';
 import { sql, storage } from '../../src/models/storage';
 import { nextId, registerResolverIntegrationLifecycle } from './resolvers/helpers';
 
@@ -74,6 +74,39 @@ describe('transferHiveMedia (integration)', () => {
     await transferHiveMedia({ ...media, fromUserId: second, toUserId: third });
 
     expect(await ownersOf(photo)).toEqual([third, first]);
+  });
+});
+
+describe('moveFramePhotos (integration)', () => {
+  registerResolverIntegrationLifecycle();
+
+  it('counts bees in the hive where the frames are now', async () => {
+    const [uid, strangerId, parentHiveId, newHiveId, movedSideId, keptSideId, inspectionId] =
+      Array.from({ length: 7 }, nextId);
+    const addPhoto = async (owner: number, frameSideId: number, bees: number, inspection: number | null = null) => {
+      const fileId = await insertFile(owner, parentHiveId, { frameSideId });
+      await storage().query(sql`
+        UPDATE files_frame_side_rel
+        SET worker_bee_count = ${bees}, drone_count = 0, queen_count = 0, inspection_id = ${inspection}
+        WHERE file_id = ${fileId}`);
+      return fileId;
+    };
+    await addPhoto(uid, movedSideId, 30);
+    await addPhoto(uid, keptSideId, 100);
+    const archivedPhoto = await addPhoto(uid, movedSideId, 7, inspectionId);
+    await addPhoto(strangerId, movedSideId, 5);
+    const beesIn = async (hiveId: number, owner = uid) => Number(await fileModel.countAllBees(hiveId, owner));
+    expect(await beesIn(parentHiveId)).toBe(130);
+
+    const move = { userId: uid, hiveId: newHiveId, frameSideIds: [movedSideId] };
+    await moveFramePhotos(move);
+    await moveFramePhotos(move); // retries must be harmless
+
+    expect(await beesIn(parentHiveId)).toBe(100);
+    expect(await beesIn(newHiveId)).toBe(30);
+    expect(await beesIn(parentHiveId, strangerId)).toBe(5);
+    const archived = await storage().query(sql`SELECT hive_id FROM files_hive_rel WHERE file_id = ${archivedPhoto}`);
+    expect(archived).toEqual([{ hive_id: parentHiveId }]);
   });
 });
 

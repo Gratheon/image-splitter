@@ -20,6 +20,13 @@ export type InspectionMediaCopy = {
     inspectionCopies: { fromId: number, toId: number }[]
 }
 
+export type FramePhotoMove = {
+    userId: number
+    /** Hive where the frames are now */
+    hiveId: number
+    frameSideIds: number[]
+}
+
 // First key of the advisory lock, the second one is the hive. Not used elsewhere in this database.
 const COPY_LOCK = 1671;
 
@@ -38,6 +45,31 @@ export function isInspectionMediaCopy(value: any): value is InspectionMediaCopy 
         && isId(value.fromUserId) && isId(value.toUserId) && isId(value.hiveId)
         && Array.isArray(value.inspectionCopies)
         && value.inspectionCopies.every((copy) => isId(copy?.fromId) && isId(copy?.toId));
+}
+
+export function isFramePhotoMove(value: any): value is FramePhotoMove {
+    return Boolean(value) && isId(value.userId) && isId(value.hiveId) && isIdList(value.frameSideIds);
+}
+
+/**
+ * Moves current photos of frames to the hive where the frames are now, so bees on them are counted there.
+ * Photos of past inspections stay in the hive that was inspected. The call can be repeated.
+ */
+export async function moveFramePhotos({ userId, hiveId, frameSideIds }: FramePhotoMove) {
+    await storage().tx(async (db) => {
+        const rows = await db.query(sql`
+            SELECT DISTINCT file_id FROM files_frame_side_rel
+            WHERE user_id = ${userId} AND inspection_id IS NULL AND frame_side_id = ANY(${frameSideIds}::int[])`);
+        const fileIds = rows.map((row) => row.file_id);
+
+        await db.query(sql`
+            INSERT INTO files_hive_rel (hive_id, file_id, user_id)
+            SELECT ${hiveId}::int, file_id, ${userId}::int FROM unnest(${fileIds}::int[]) AS f(file_id)
+            ON CONFLICT DO NOTHING`);
+        await db.query(sql`
+            DELETE FROM files_hive_rel
+            WHERE user_id = ${userId} AND hive_id <> ${hiveId} AND file_id = ANY(${fileIds}::int[])`);
+    });
 }
 
 /**

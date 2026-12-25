@@ -2,7 +2,9 @@ import jwt from "jsonwebtoken";
 
 import config from "./config/index";
 import { logger } from "./logger";
-import { copyInspectionMedia, isHiveMediaTransfer, isInspectionMediaCopy, transferHiveMedia } from "./models/hiveTransfer";
+import {
+    copyInspectionMedia, isFramePhotoMove, isHiveMediaTransfer, isInspectionMediaCopy, moveFramePhotos, transferHiveMedia,
+} from "./models/hiveTransfer";
 
 /**
  * Returns the payload of a call signed by another service, or null.
@@ -24,6 +26,7 @@ export function verifyServiceToken(token: unknown, action: string): any | null {
 const actions = {
     "transfer-hive-media": { isValid: isHiveMediaTransfer, run: transferHiveMedia },
     "copy-inspection-media": { isValid: isInspectionMediaCopy, run: copyInspectionMedia },
+    "move-frame-photos": { isValid: isFramePhotoMove, run: moveFramePhotos },
 };
 
 export function registerInternalApi(app) {

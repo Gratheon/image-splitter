@@ -4,7 +4,7 @@ import jwt from 'jsonwebtoken';
 
 import config from '../../src/config/index';
 import { verifyServiceToken } from '../../src/internal-api';
-import { isHiveMediaTransfer, isInspectionMediaCopy } from '../../src/models/hiveTransfer';
+import { isFramePhotoMove, isHiveMediaTransfer, isInspectionMediaCopy } from '../../src/models/hiveTransfer';
 
 const ACTION = 'transfer-hive-media';
 const payload = { fromUserId: 1, toUserId: 2, hiveId: 3, frameSideIds: [4], boxIds: [] };
@@ -42,5 +42,13 @@ describe('internal api', () => {
         expect(isInspectionMediaCopy({ ...copy, inspectionCopies: [] })).toBe(true);
         expect(isInspectionMediaCopy({ ...copy, inspectionCopies: [{ fromId: 4 }] })).toBe(false);
         expect(isInspectionMediaCopy(payload)).toBe(false);
+    });
+
+    it('accepts only complete frame photo moves', () => {
+        const payload = { userId: 1, hiveId: 2, frameSideIds: [3] };
+        expect(isFramePhotoMove(payload)).toBe(true);
+        expect(isFramePhotoMove({ ...payload, userId: '1' })).toBe(false);
+        expect(isFramePhotoMove({ ...payload, frameSideIds: undefined })).toBe(false);
+        expect(isFramePhotoMove(null)).toBe(false);
     });
 });
