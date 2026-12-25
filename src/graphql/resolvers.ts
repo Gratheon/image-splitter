@@ -315,6 +315,7 @@ const baseResolvers = {
                     const stats = await fileModel.getHiveStatistics(hiveId, uid);
 
                     await sendPopulationMetrics(
+                        uid,
                         hiveId,
                         stats.workerBeeCount || 0,
                         stats.droneCount || 0,

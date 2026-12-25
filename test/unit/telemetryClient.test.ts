@@ -25,9 +25,12 @@ describe('telemetryClient', () => {
       json: async () => ({ data: { addPopulationMetric: { message: 'OK' } } }),
     });
 
-    await sendPopulationMetrics('h1', 10, 2, 1, 'insp-1');
+    await sendPopulationMetrics('3', 'h1', 10, 2, 1, 'insp-1');
 
     expect(global.fetch).toHaveBeenCalledTimes(1);
+    const [, request] = (global.fetch as jest.Mock).mock.calls[0];
+    expect(request.headers).toMatchObject({ 'internal-userid': '3' });
+    expect(JSON.parse(request.body).variables.hiveId).toBe('h1');
     expect(logger.info).toHaveBeenCalledTimes(1);
     expect(logger.error).not.toHaveBeenCalled();
   });
@@ -37,7 +40,7 @@ describe('telemetryClient', () => {
       json: async () => ({ errors: [{ message: 'boom' }] }),
     });
 
-    await sendPopulationMetrics('h2', 20, 3, 2);
+    await sendPopulationMetrics('3', 'h2', 20, 3, 2);
     expect(logger.error).toHaveBeenCalledTimes(1);
   });
 
@@ -46,14 +49,14 @@ describe('telemetryClient', () => {
       json: async () => ({ data: { addPopulationMetric: { message: 'NOPE' } } }),
     });
 
-    await sendPopulationMetrics('h3', 30, 4, 3);
+    await sendPopulationMetrics('3', 'h3', 30, 4, 3);
     expect(logger.error).toHaveBeenCalledTimes(1);
   });
 
   test('logs fetch exception', async () => {
     (global as any).fetch = jest.fn().mockRejectedValue(new Error('network fail'));
 
-    await sendPopulationMetrics('h4', 40, 5, 4);
+    await sendPopulationMetrics('3', 'h4', 40, 5, 4);
     expect(logger.error).toHaveBeenCalledTimes(1);
   });
 });

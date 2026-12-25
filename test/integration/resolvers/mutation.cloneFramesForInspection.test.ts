@@ -54,7 +54,8 @@ describe('Mutation.cloneFramesForInspection resolver (integration)', () => {
 
     expect(jest.mocked(sendPopulationMetrics)).toHaveBeenCalled();
     const args = jest.mocked(sendPopulationMetrics).mock.calls[0];
-    expect(args[0]).toBe(hiveId);
-    expect(String(args[4])).toBe(String(inspectionId));
+    expect(args[0]).toBe(String(uid));
+    expect(args[1]).toBe(hiveId);
+    expect(String(args[5])).toBe(String(inspectionId));
   });
 });

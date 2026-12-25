@@ -2,6 +2,7 @@ import { logger } from '../logger';
 import config from '../config';
 
 export async function sendPopulationMetrics(
+    userId: string,
     hiveId: string,
     beeCount: number,
     droneCount: number,
@@ -37,6 +38,8 @@ export async function sendPopulationMetrics(
             method: 'POST',
             headers: {
                 'Content-Type': 'application/json',
+                // telemetry-api accepts metrics only for hives of this user
+                'internal-userid': String(userId),
             },
             body: JSON.stringify({
                 query: mutation,
