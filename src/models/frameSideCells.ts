@@ -45,8 +45,9 @@ const cellModel = {
 				FROM files_frame_side_cells t1
 				LEFT JOIN files t2 ON t1.file_id = t2.id
 				LEFT JOIN files_hive_rel t3 ON t1.file_id = t3.file_id
-				WHERE t1.file_id = ${file_id} AND t1.inspection_id IS NULL
-				ORDER BY t1.added_time ASC
+				WHERE t1.file_id = ${file_id}
+				-- the inspection may be completed before the analysis, archived photos are analysed too
+				ORDER BY (t1.inspection_id IS NULL) DESC, t1.added_time ASC
 				LIMIT 1`
 		);
 
@@ -91,8 +92,7 @@ const cellModel = {
 				honey=${relativeCounts.honey}
 
 			WHERE file_id=${fileId} AND 
-				frame_side_id=${frameSideId} AND 
-				inspection_id IS NULL`
+				frame_side_id=${frameSideId}`
 		);
 
 		return relativeCounts;

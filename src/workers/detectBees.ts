@@ -62,6 +62,12 @@ export async function detectWorkerBees(ref_id: number, payload: any) { // Revert
     },
   );
 
+  await jobs.addJob(TYPE_VARROA, file.file_id, payload, 5);
+
+  if (await frameSideModel.isArchived(file.file_id, file.frame_side_id)) {
+    return;
+  }
+
   // After ALL chunks are processed, send final completion notification
   logger.info("detectWorkerBees - all chunks processed, sending final notification", {
     fileId: file.file_id,
@@ -91,8 +97,6 @@ export async function detectWorkerBees(ref_id: number, payload: any) { // Revert
       isBeeDetectionComplete: true,
     },
   }, 1); // High priority for user notifications
-
-  await jobs.addJob(TYPE_VARROA, file.file_id, payload, 5);
 }
 
 // Updated function signature to accept correct arguments
@@ -202,6 +206,10 @@ async function runDetectionOnSplitImage(
           originalFile.user_id,
         );
      }
+
+    if (await frameSideModel.isArchived(originalFile.file_id, originalFile.frame_side_id)) {
+      return;
+    }
 
     // Use originalFile for context IDs
     const redisChannelName = generateChannelName(

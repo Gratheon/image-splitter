@@ -187,6 +187,10 @@ export async function detectVarroa(ref_id: number, payload: any) {
 
     await frameSideModel.updateDetectedVarroa([], file.file_id, file.frame_side_id, file.user_id);
 
+    if (await frameSideModel.isArchived(file.file_id, file.frame_side_id)) {
+      return;
+    }
+
     publisher().publish(
       generateChannelName(file.user_id, "frame_side", file.frame_side_id, "varroa_detected"),
       JSON.stringify({
@@ -264,6 +268,10 @@ export async function detectVarroa(ref_id: number, payload: any) {
   const finalUniqueVarroa = Array.from(uniqueVarroaMap.values());
 
   await frameSideModel.updateDetectedVarroa(finalUniqueVarroa, file.file_id, file.frame_side_id, file.user_id);
+
+  if (await frameSideModel.isArchived(file.file_id, file.frame_side_id)) {
+    return;
+  }
 
   publisher().publish(
     generateChannelName(file.user_id, "frame_side", file.frame_side_id, "varroa_detected"),

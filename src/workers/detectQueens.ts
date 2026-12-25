@@ -147,9 +147,14 @@ export async function analyzeQueens(
 
     await fileSideModel.updateQueens(
         validDetections,
+        originalFile.file_id,
         originalFile.frame_side_id,
         originalFile.user_id
     );
+
+    if (await frameSideModel.isArchived(originalFile.file_id, originalFile.frame_side_id)) {
+        return validDetections;
+    }
 
     publisher().publish(
         generateChannelName(

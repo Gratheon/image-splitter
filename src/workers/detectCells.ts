@@ -9,6 +9,7 @@ import config from "../config";
 import { generateChannelName, publisher } from "../redisPubSub";
 
 import frameSideCells, { FirstUnprocessedFile } from "../models/frameSideCells";
+import frameSideModel from "../models/frameSide";
 import jobs, { NOTIFY_JOB } from "../models/jobs";
 
 import { DetectedFrameResource } from "./types";
@@ -68,6 +69,10 @@ export async function detectCells(file: FirstUnprocessedFile) {
     file.file_id,
     file.frame_side_id,
   );
+
+  if (await frameSideModel.isArchived(file.file_id, file.frame_side_id)) {
+    return;
+  }
 
   const ch = generateChannelName(
     file.user_id,
