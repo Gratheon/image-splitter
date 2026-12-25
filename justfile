@@ -1,11 +1,11 @@
 start:
 	mkdir -p tmp
 	rm -rf ./app
-	COMPOSE_PROJECT_NAME=gratheon docker compose -f docker-compose.dev.yml up --build
+	COMPOSE_PROJECT_NAME=gratheon fnox exec -- docker compose -f docker-compose.dev.yml up --build
 stop:
 	COMPOSE_PROJECT_NAME=gratheon docker compose -f docker-compose.dev.yml down
 run:
-	pnpm run dev
+	fnox exec -- pnpm run dev
 
 test:
 	pnpm run test:unit

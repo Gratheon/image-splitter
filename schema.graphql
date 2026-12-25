@@ -47,6 +47,9 @@ type Query {
 	hiveFrameSideFile(frameSideId:ID!): FrameSideFile
 	hiveFrameSideCells(frameSideId:ID!): FrameSideCells
 
+	""" Visible problems on the current photo of a frame side, null if the photo was not checked yet """
+	frameConditions(frameSideId:ID!): [FrameCondition!]
+
 	""" Gets single inspection states of frame sides (frameSideIds are optional, for extra filtering) """
 	frameSidesInspections(frameSideIds: [ID], inspectionId:ID!): [FrameSideInspection]
 
@@ -82,6 +85,9 @@ type Mutation {
 	filesStrokeEditMutation(files: [FilesUpdateInput]): Boolean
 
 	updateFrameSideCells(cells: FrameSideCellsInput!): Boolean!
+	""" Sends the current photo to an external AI service, repeated calls return the stored result """
+	analyzeFrameConditions(frameSideId: ID!): [FrameCondition!]
+	dismissFrameCondition(frameSideId: ID!, type: String!, dismissed: Boolean!): [FrameCondition!]
 	confirmFrameSideQueen(frameSideId: ID!, isConfirmed: Boolean!): Boolean! # Changed return type to Boolean!
 
 	"""
@@ -96,6 +102,17 @@ input FilesUpdateInput{
 	frameSideId: ID!
 	fileId: ID!
 	strokeHistory: JSON!
+}
+
+type FrameCondition {
+	""" waxMoth, spottyBrood, droneBrood """
+	type: String!
+	""" from 0 to 1 """
+	probability: Float!
+	""" probability is above the threshold of this condition """
+	detected: Boolean!
+	""" the user marked the result as wrong """
+	dismissed: Boolean!
 }
 
 """ FrameSideFile is an intermediate (join) entity that connects FrameSide with File """

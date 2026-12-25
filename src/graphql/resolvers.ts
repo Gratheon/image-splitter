@@ -8,6 +8,7 @@ import fileResizeModel from '../models/fileResize';
 import frameSideModel from '../models/frameSide';
 import frameSideCellsModel from '../models/frameSideCells';
 import frameSideQueenCupsModel from '../models/frameSideQueenCups';
+import frameConditionsModel from '../models/frameConditions';
 import boxFileModel from '../models/boxFile';
 import beekeeper from '../models/ai-beekeeper';
 import detectionSettingsModel from '../models/detectionSettings';
@@ -125,6 +126,9 @@ const baseResolvers = {
         },
         hiveFrameSideFile: async (_, {frameSideId}, {uid}) => {
             return frameSideModel.getLastestByFrameSideId(frameSideId, uid)
+        },
+        frameConditions: async (_, {frameSideId}, {uid}) => {
+            return frameConditionsModel.getByFrameSideId(frameSideId, uid)
         },
         hiveFrameSideCells: async (_, {frameSideId}, {uid}, info) => {
             return frameSideCellsModel.getByFrameSideId(frameSideId, uid, getRequestedParams(info))
@@ -434,6 +438,14 @@ const baseResolvers = {
 
         filesStrokeEditMutation: async (_, {files}, {uid}) => {
             return await frameSideModel.updateStrokes(files, uid);
+        },
+
+        analyzeFrameConditions: async (_, {frameSideId}, {uid}) => {
+            return frameConditionsModel.analyze(frameSideId, uid)
+        },
+
+        dismissFrameCondition: async (_, {frameSideId, type, dismissed}, {uid}) => {
+            return frameConditionsModel.setDismissed(frameSideId, type, dismissed, uid)
         },
 
         confirmFrameSideQueen: async (_, {frameSideId, isConfirmed}, {uid}) => {

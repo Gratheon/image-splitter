@@ -26,6 +26,7 @@ It receives uploaded images, stores them, manages a queue of analysis jobs, call
 *   Generation of image thumbnails.
 *   Storage of raw detection data (e.g., bounding boxes) and summary statistics.
 *   Federated GraphQL endpoint for querying results and managing frame data.
+*   On-demand check of frame photos for wax moth, spotty brood and drone brood via [jev](https://docs.typesafe.ai/images) (external API, a photo is sent to TypeSafe only when the user asks for the check). Off unless `TYPESAFE_API_KEY` is set.
 *   Integration with Sentry for error monitoring.
 *   Configurable storage backend (AWS S3 for production, Minio for development/testing).
 
@@ -607,6 +608,17 @@ Environment variables like `NATIVE` (for local vs. Docker) and `ENV_ID` (dev, te
     open http://localhost:19001
     # Login: minio-admin / minio-admin
     ```
+
+### Secrets
+
+Dev secrets live in `fnox.toml`, encrypted with [age](https://github.com/FiloSottile/age), so the file is committed. `just start` and `just run` pass them to the service as env vars. The one-time fnox setup is described in the [swarm-api README](https://github.com/Gratheon/swarm-api#readme).
+
+```bash
+fnox set TYPESAFE_API_KEY --provider age   # asks for the value with hidden input
+fnox check
+```
+
+Production does not use fnox: the deploy workflow passes the `TYPESAFE_API_KEY` GitHub Actions secret to `restart.sh`. When running `restart.sh` by hand, export the variable first, otherwise the check is switched off.
 
 ### Development Workflow
 
