@@ -72,6 +72,10 @@ export async function detectDrones(ref_id: number, payload: any) {
     },
   );
 
+  if (await frameSideModel.isArchived(file.file_id, file.frame_side_id)) {
+    return;
+  }
+
   // After ALL chunks are processed, send final completion notification
   logger.info("detectDrones - all chunks processed, sending final notification", {
     fileId: file.file_id,
@@ -242,6 +246,10 @@ async function runDroneDetectionOnSplitImage(
         fileId: originalFile.file_id,
         chunkPosition: `${cutPosition.x},${cutPosition.y}`
       });
+    }
+
+    if (await frameSideModel.isArchived(originalFile.file_id, originalFile.frame_side_id)) {
+      return;
     }
 
     const redisChannelName = generateChannelName(

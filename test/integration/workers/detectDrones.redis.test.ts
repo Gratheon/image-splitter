@@ -6,6 +6,7 @@ jest.mock('../../../src/models/frameSide', () => ({
   __esModule: true,
   default: {
     getFrameSideByFileId: jest.fn(),
+    isArchived: jest.fn(),
     updateDetectedDrones: jest.fn(),
     getWorkerBeeCount: jest.fn(),
     getDroneCount: jest.fn(),

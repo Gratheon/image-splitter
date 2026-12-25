@@ -485,50 +485,37 @@ const frameSideModel = {
         return true;
     },
 
-    // Updated to only set is_queen_confirmed to true if currently false
-    updateQueens: async function (queens: DetectedObject[], frameSideId, uid) {
-        // 1. Get the latest file relation record for this frameSideId to get file_id and current confirmation status
-        const latestRel = await storage().query(
-            sql`SELECT file_id, is_queen_confirmed, detected_queens
-                 FROM files_frame_side_rel
-                 WHERE frame_side_id = ${frameSideId}
-                   AND user_id = ${uid}
-                   AND inspection_id IS NULL
-                 ORDER BY added_time DESC
-                 LIMIT 1`
-        );
+    // Adds detections to the analysed photo itself, not to the current photo of the frame side:
+    // the photo may already be archived in an inspection, or replaced by a newer one.
+    updateQueens: async function (queens: DetectedObject[], fileId: number, frameSideId: number, uid: number) {
+        const aiFoundQueen = queens.length > 0;
 
-        if (!latestRel || latestRel.length === 0) {
-            logger.error('updateQueens: Could not find latest record for frameSideId', { frameSideId, uid });
-            return false; // Or throw error
-        }
-        const currentRecord = latestRel[0];
-        const fileId = currentRecord.file_id;
-        const isCurrentlyConfirmed = !!currentRecord.is_queen_confirmed;
-
-        // 2. Determine if AI found queens
-        const aiFoundQueen = queens && queens.length > 0;
-
-        // Log the values used for conditional update
-        logger.info('updateQueens: Checking conditions before update', { frameSideId, fileId, aiFoundQueen, isCurrentlyConfirmed });
-
-        // 3. Prepare updated detected_queens JSON
-        let exQueens: DetectedObject[] = currentRecord.detected_queens || [];
-        exQueens.push(...queens); // Add new detections
-
-        // 4. Construct and execute the UPDATE query targeting the specific row via file_id, frame_side_id, user_id
+        // Single atomic statement, because image parts are processed concurrently
         await storage().query(
             sql`UPDATE files_frame_side_rel
-                SET detected_queens=${JSON.stringify(exQueens)},
-                    queen_count    = COALESCE(queen_count, 0) + ${queens.length},
-                    queen_detected = (queen_detected OR ${aiFoundQueen})
-                    ${(aiFoundQueen && isCurrentlyConfirmed === false) ? sql`, is_queen_confirmed = TRUE` : sql``}
+                SET detected_queens    = COALESCE(detected_queens, '[]'::jsonb) || ${JSON.stringify(queens)}::jsonb,
+                    queen_count        = COALESCE(queen_count, 0) + ${queens.length},
+                    queen_detected     = (queen_detected OR ${aiFoundQueen}),
+                    is_queen_confirmed = (is_queen_confirmed OR ${aiFoundQueen})
                 WHERE file_id = ${fileId}
                   AND frame_side_id = ${frameSideId}
                   AND user_id = ${uid}`
         );
-        // Removed Redis publish for AI confirmation update
         return true;
+    },
+
+    /**
+     * True when the photo belongs to a completed inspection. Its detections are still saved,
+     * but must not be published: subscribers would add them to the current state of the frame side.
+     */
+    isArchived: async function (fileId: number, frameSideId: number): Promise<boolean> {
+        const result = await storage().query(
+            sql`SELECT inspection_id
+                FROM files_frame_side_rel
+                WHERE file_id = ${fileId}
+                  AND frame_side_id = ${frameSideId}`
+        );
+        return result.length > 0 && result[0].inspection_id !== null;
     },
 
     // Removes only the current photo: rows with inspection_id are the history of past inspections.

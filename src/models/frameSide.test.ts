@@ -47,21 +47,12 @@ it('empty text returns empty array', async () => {
 })
 
 it('updateQueens preserves existing queen_detected flag when a later chunk has no detections', async () => {
-	mockQuery
-		.mockResolvedValueOnce([
-			{
-				file_id: 42,
-				is_queen_confirmed: 0,
-				detected_queens: [{ n: '3', x: 0.1, y: 0.2, w: 0.03, h: 0.04, c: 0.9 }],
-			},
-		])
-		.mockResolvedValueOnce({ affectedRows: 1 });
+	mockQuery.mockResolvedValueOnce([]);
 
-	await frameSideModel.updateQueens([], 7, 99);
+	await frameSideModel.updateQueens([], 42, 7, 99);
 
-	expect(mockQuery).toHaveBeenCalledTimes(2);
-	const updateQuery = mockQuery.mock.calls[1][0] as any;
-	const updateQueryJson = JSON.stringify(updateQuery);
-	expect(updateQueryJson).toContain('queen_detected = (queen_detected OR ');
+	expect(mockQuery).toHaveBeenCalledTimes(1);
+	const updateQueryJson = JSON.stringify(mockQuery.mock.calls[0][0]);
+	expect(updateQueryJson).toContain('queen_detected     = (queen_detected OR ');
 	expect(updateQueryJson).toContain('"value":false');
 });

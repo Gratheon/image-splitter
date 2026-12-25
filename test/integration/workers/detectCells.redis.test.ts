@@ -11,6 +11,11 @@ jest.mock('../../../src/models/frameSideCells', () => ({
   },
 }));
 
+jest.mock('../../../src/models/frameSide', () => ({
+  __esModule: true,
+  default: { isArchived: jest.fn() },
+}));
+
 jest.mock('../../../src/models/jobs', () => ({
   __esModule: true,
   NOTIFY_JOB: 'notify',
