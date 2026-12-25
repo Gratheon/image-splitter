@@ -72,5 +72,7 @@ export default {
     gemini: {
         apiKey: process.env.GEMINI_API_KEY || "",
         model: process.env.GEMINI_HIVE_MODEL || process.env.GEMINI_MODEL || "gemini-3.1-pro",
+        // voice notes, the default lives in src/models/transcription.ts
+        transcriptionModel: process.env.GEMINI_TRANSCRIPTION_MODEL || "",
     }
 }

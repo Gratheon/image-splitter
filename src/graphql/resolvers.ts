@@ -14,6 +14,7 @@ import detectionSettingsModel from '../models/detectionSettings';
 import { sendPopulationMetrics } from '../models/telemetryClient';
 
 import uploadFrameSide, { uploadApiaryPhoto } from "./upload-frame-side";
+import uploadVoiceNote from "./upload-voice-note";
 import jobs, {TYPE_BEES, TYPE_DRONES, TYPE_CELLS, TYPE_QUEENS, TYPE_VARROA, TYPE_VARROA_BOTTOM} from "../models/jobs";
 import { wrapGraphqlResolversWithMetrics } from "../metrics";
 
@@ -429,6 +430,7 @@ const baseResolvers = {
 
         uploadFrameSide,
         uploadApiaryPhoto,
+        uploadVoiceNote,
 
         filesStrokeEditMutation: async (_, {files}, {uid}) => {
             return await frameSideModel.updateStrokes(files, uid);

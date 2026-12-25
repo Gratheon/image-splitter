@@ -67,6 +67,21 @@ export async function ensureBucketExists() {
     }
 }
 
+export async function uploadBuffer(data: Buffer, targetS3FilePath: Path, contentType: string): Promise<URL> {
+    const s3 = new S3Client(getS3ClientConfig());
+
+    await s3.send(
+        new PutObjectCommand({
+            Bucket: config.aws.bucket,
+            Key: targetS3FilePath,
+            Body: data,
+            ContentType: contentType,
+        })
+    );
+
+    return `${config.aws.url.public}${targetS3FilePath}`
+}
+
 export default async function upload(sourceLocalFilePath: AbsolutePath, targetS3FilePath: Path): Promise<URL> {
     const bucketName = config.aws.bucket;
     const awsConfig = getS3ClientConfig(); // Use the helper function
