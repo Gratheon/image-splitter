@@ -4,6 +4,7 @@ import { detectDrones } from "./detectDrones";
 import jobsModel, {
   TYPE_BEES,
   TYPE_CELLS,
+  TYPE_CUPS,
   TYPE_QUEENS,
   TYPE_RESIZE,
   TYPE_VARROA,
@@ -15,6 +16,7 @@ import resizeOriginalToThumbnails from "./common/resizeOriginalToThumbnails";
 import { detectVarroa } from "./detectVarroa";
 import { detectVarroaBottom } from "./detectVarroaBottom";
 import { detectQueens } from "./detectQueens";
+import { classifyQueenCups } from "./classifyQueenCups";
 import notifyViaRedis from "./redisNotifier";
 
 export default function run() {
@@ -35,4 +37,5 @@ export default function run() {
   jobsModel.processJobInLoop(TYPE_VARROA, detectVarroa, 2000);
   jobsModel.processJobInLoop(TYPE_VARROA_BOTTOM, detectVarroaBottom, 2000);
   jobsModel.processJobInLoop(TYPE_QUEENS, detectQueens, 2000);
+  jobsModel.processJobInLoop(TYPE_CUPS, classifyQueenCups, 2000);
 }

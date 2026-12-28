@@ -7,7 +7,7 @@ jest.mock('graphql-upload/GraphQLUpload.mjs', () => ({
 
 import { resolvers } from '../../../src/graphql/resolvers';
 import fileModel from '../../../src/models/file';
-import { TYPE_DRONES, TYPE_QUEENS, TYPE_VARROA } from '../../../src/models/jobs';
+import { TYPE_CUPS, TYPE_DRONES, TYPE_QUEENS, TYPE_VARROA } from '../../../src/models/jobs';
 import { sql, storage } from '../../../src/models/storage';
 import { insertJobForTest, nextId, registerResolverIntegrationLifecycle } from './helpers';
 
@@ -91,5 +91,11 @@ describe('FrameSideFile detection and count resolvers (integration)', () => {
     expect(isQueenDetectionComplete).toBe(true);
     expect(isQueenCupsDetectionComplete).toBe(true);
     expect(isVarroaDetectionComplete).toBe(true);
+
+    // no job means classification was off for this file; a queued job means it is still running
+    await insertJobForTest(TYPE_CUPS, fileId, null);
+    await expect(
+      resolvers.FrameSideFile.isQueenCupsDetectionComplete(parent, {}, { uid: String(uid) })
+    ).resolves.toBe(false);
   });
 });

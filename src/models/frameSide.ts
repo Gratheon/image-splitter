@@ -4,7 +4,7 @@ import {logger} from '../logger';
 import {storage} from "./storage";
 import fileModel from './file';
 import * as imageModel from "../models/image";
-import jobs, {TYPE_BEES, TYPE_CELLS, TYPE_DRONES, TYPE_QUEENS, TYPE_VARROA} from "./jobs";
+import jobs, {TYPE_BEES, TYPE_CELLS, TYPE_CUPS, TYPE_DRONES, TYPE_QUEENS, TYPE_VARROA} from "./jobs";
 
 import {MIN_VARROA_CONFIDENCE} from "../workers/detectVarroa";
 import {roundToDecimal} from "../workers/common/common";
@@ -565,7 +565,7 @@ const frameSideModel = {
                         WHERE file_id = ${fileId}
                           AND user_id = ${uid}`
                 );
-                await jobs.cancelPending(tx, [TYPE_BEES, TYPE_DRONES, TYPE_CELLS, TYPE_QUEENS, TYPE_VARROA], fileId);
+                await jobs.cancelPending(tx, [TYPE_BEES, TYPE_DRONES, TYPE_CELLS, TYPE_QUEENS, TYPE_CUPS, TYPE_VARROA], fileId);
             }
 
             return true;

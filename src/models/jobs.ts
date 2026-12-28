@@ -8,6 +8,7 @@ export const TYPE_RESIZE = "resize";
 
 export const TYPE_CELLS = "cells";
 export const TYPE_QUEENS = "queens";
+export const TYPE_CUPS = "cups";
 export const TYPE_VARROA = "varroa";
 export const TYPE_VARROA_BOTTOM = "varroa_bottom";
 export const TYPE_BEES = "bees";
@@ -140,6 +141,19 @@ const jobsModel = {
     }
 
     return rel.process_end_time !== null;
+  },
+
+  isPending: async function (name: string, refId: number): Promise<boolean> {
+    const result = await storage().query(
+      sql`SELECT process_end_time
+                FROM jobs
+                WHERE name = ${name}
+                  AND ref_id = ${refId}
+                ORDER BY id DESC
+                LIMIT 1`,
+    );
+
+    return result.length > 0 && result[0].process_end_time === null;
   },
 
   /**
