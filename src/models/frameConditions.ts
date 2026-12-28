@@ -103,7 +103,7 @@ export default {
         return withVerdict((await getCurrentFile(frameSideId, uid))?.conditions ?? null);
     },
 
-    /** Every photo is sent to the paid external API only once, later calls return the stored result */
+    /** Conditions of a photo are requested from the paid external API only once, later calls return the stored result */
     analyze: async function (frameSideId: number, uid: number): Promise<FrameCondition[]> {
         const file = await getCurrentFile(frameSideId, uid);
         if (!file) {

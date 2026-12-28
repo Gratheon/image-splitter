@@ -16,3 +16,8 @@ export type DetectedRectangle = {
 	y2: number
 	c: number // confidence
 }
+
+export type QueenCupPresence = {
+	n: string
+	c: number
+}

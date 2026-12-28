@@ -70,7 +70,7 @@ export default {
     },
 
     // TypeSafe System One ("jev") classifier, https://docs.typesafe.ai/images
-    // Without an API key the frame photo check is switched off.
+    // Without an API key the frame photo check and queen cell classification are switched off.
     jev: {
         apiKey: process.env.TYPESAFE_API_KEY || "",
         url: process.env.JEV_URL || "https://api.typesafe.ai/v1/systemone",

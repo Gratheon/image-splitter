@@ -9,7 +9,7 @@ import { resolvers } from '../../../src/graphql/resolvers';
 import fileModel from '../../../src/models/file';
 import frameSideCellsModel from '../../../src/models/frameSideCells';
 import frameSideQueenCupsModel from '../../../src/models/frameSideQueenCups';
-import { TYPE_BEES, TYPE_CELLS, TYPE_RESIZE } from '../../../src/models/jobs';
+import { TYPE_BEES, TYPE_CELLS, TYPE_CUPS, TYPE_RESIZE } from '../../../src/models/jobs';
 import { sql, storage } from '../../../src/models/storage';
 import { insertJobForTest, nextId, registerResolverIntegrationLifecycle } from './helpers';
 
@@ -53,6 +53,7 @@ describe('Mutation.removeFileFromFrameSide resolver (integration)', () => {
     const [uid, frameSideId, hiveId] = [nextId(), nextId(), nextId()];
     const fileId = await attachPhoto(uid, frameSideId, hiveId);
     await insertJobForTest(TYPE_BEES, fileId, null);
+    await insertJobForTest(TYPE_CUPS, fileId, null);
     await insertJobForTest(TYPE_RESIZE, fileId, null);
     await insertJobForTest(TYPE_CELLS, fileId, 'NOW()');
 

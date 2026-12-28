@@ -26,7 +26,8 @@ It receives uploaded images, stores them, manages a queue of analysis jobs, call
 *   Generation of image thumbnails.
 *   Storage of raw detection data (e.g., bounding boxes) and summary statistics.
 *   Federated GraphQL endpoint for querying results and managing frame data.
-*   On-demand check of frame photos for wax moth, spotty brood and drone brood via [jev](https://docs.typesafe.ai/images) (external API, a photo is sent to TypeSafe only when the user asks for the check). Off unless `TYPESAFE_API_KEY` is set.
+*   On-demand check of frame photos for wax moth, spotty brood and drone brood via [jev](https://docs.typesafe.ai/images) (external API, a photo is sent to TypeSafe when the user asks for the check). Off unless `TYPESAFE_API_KEY` is set.
+*   Yes/no queen cell classification of every new frame photo via jev (photos are sent to TypeSafe automatically). Off unless `TYPESAFE_API_KEY` is set.
 *   Integration with Sentry for error monitoring.
 *   Configurable storage backend (AWS S3 for production, Minio for development/testing).
 
@@ -618,7 +619,7 @@ fnox set TYPESAFE_API_KEY --provider age   # asks for the value with hidden inpu
 fnox check
 ```
 
-Production does not use fnox: the deploy workflow passes the `TYPESAFE_API_KEY` GitHub Actions secret to `restart.sh`. When running `restart.sh` by hand, export the variable first, otherwise the check is switched off.
+Production does not use fnox: the deploy workflow passes the `TYPESAFE_API_KEY` GitHub Actions secret to `restart.sh`. When running `restart.sh` by hand, export the variable first, otherwise the check and queen cell classification are switched off.
 
 ### Development Workflow
 
