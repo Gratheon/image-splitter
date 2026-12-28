@@ -50,6 +50,9 @@ type Query {
 	""" Visible problems on the current photo of a frame side, null if the photo was not checked yet """
 	frameConditions(frameSideId:ID!): [FrameCondition!]
 
+	""" The automatic check of the current photo is queued or running """
+	isFrameConditionsCheckPending(frameSideId:ID!): Boolean!
+
 	""" Gets single inspection states of frame sides (frameSideIds are optional, for extra filtering) """
 	frameSidesInspections(frameSideIds: [ID], inspectionId:ID!): [FrameSideInspection]
 

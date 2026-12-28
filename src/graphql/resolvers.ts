@@ -17,7 +17,7 @@ import { sendPopulationMetrics } from '../models/telemetryClient';
 
 import uploadFrameSide, { uploadApiaryPhoto } from "./upload-frame-side";
 import uploadVoiceNote from "./upload-voice-note";
-import jobs, {TYPE_BEES, TYPE_DRONES, TYPE_CELLS, TYPE_QUEENS, TYPE_CUPS, TYPE_VARROA, TYPE_VARROA_BOTTOM} from "../models/jobs";
+import jobs, {TYPE_BEES, TYPE_DRONES, TYPE_CELLS, TYPE_QUEENS, TYPE_CUPS, TYPE_CONDITIONS, TYPE_VARROA, TYPE_VARROA_BOTTOM} from "../models/jobs";
 import { wrapGraphqlResolversWithMetrics } from "../metrics";
 
 const OWNER_LOOKUP_RETRY_DELAYS_MS = [0, 100, 250, 500, 1000];
@@ -130,6 +130,9 @@ const baseResolvers = {
         },
         frameConditions: async (_, {frameSideId}, {uid}) => {
             return frameConditionsModel.getByFrameSideId(frameSideId, uid)
+        },
+        isFrameConditionsCheckPending: async (_, {frameSideId}, {uid}) => {
+            return frameConditionsModel.isCheckPending(frameSideId, uid)
         },
         hiveFrameSideCells: async (_, {frameSideId}, {uid}, info) => {
             return frameSideCellsModel.getByFrameSideId(frameSideId, uid, getRequestedParams(info))
@@ -409,6 +412,7 @@ const baseResolvers = {
             if (isJevConfigured()) {
                 await frameSideQueenCupsModel.addFrameCups(normalizedFileId, normalizedFrameSideId, effectiveUidNumber);
                 await jobs.addJob(TYPE_CUPS, normalizedFileId, detectionPayload, 5);
+                await jobs.addJob(TYPE_CONDITIONS, normalizedFileId, {}, 5);
             }
 
             return true

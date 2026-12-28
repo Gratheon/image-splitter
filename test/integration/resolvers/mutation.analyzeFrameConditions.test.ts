@@ -13,12 +13,35 @@ jest.mock('../../../src/models/jev', () => ({
 import { resolvers } from '../../../src/graphql/resolvers';
 import fileModel from '../../../src/models/file';
 import { askYesNoQuestionsAboutImage } from '../../../src/models/jev';
-import { nextId, registerResolverIntegrationLifecycle } from './helpers';
+import { TYPE_CONDITIONS } from '../../../src/models/jobs';
+import { checkFrameConditions } from '../../../src/workers/checkFrameConditions';
+import { insertJobForTest, nextId, registerResolverIntegrationLifecycle } from './helpers';
 
 const ask = askYesNoQuestionsAboutImage as jest.Mock<any>;
 
 describe('Mutation.analyzeFrameConditions resolver (integration)', () => {
   registerResolverIntegrationLifecycle();
+
+  it('checks an uploaded photo in the background and reports the pending job', async () => {
+    const uid = nextId();
+    const frameSideId = nextId();
+    const fileId = await fileModel.insert(uid, `bg-${frameSideId}.jpg`, 'jpg', `hash-bg-${frameSideId}`, 640, 480);
+    await fileModel.addFrameRelation(fileId, frameSideId, uid);
+    ask.mockResolvedValue({ waxMoth: 0.93 });
+    const pending = () => resolvers.Query.isFrameConditionsCheckPending({}, { frameSideId }, { uid });
+
+    await expect(pending()).resolves.toBe(false);
+    await insertJobForTest(TYPE_CONDITIONS, fileId, null);
+    await expect(pending()).resolves.toBe(true);
+
+    await checkFrameConditions(fileId);
+    await checkFrameConditions(fileId);
+    await expect(resolvers.Query.frameConditions({}, { frameSideId }, { uid })).resolves.toEqual([
+      { type: 'waxMoth', probability: 0.93, detected: true, dismissed: false },
+    ]);
+    expect(ask).toHaveBeenCalledTimes(1);
+    ask.mockClear();
+  });
 
   it('stores the result for the owner and does not ask twice', async () => {
     const uid = nextId();

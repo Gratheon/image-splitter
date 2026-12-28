@@ -27,6 +27,7 @@ import { publisher } from "./redisPubSub";
 import {
     TYPE_BEES,
     TYPE_CELLS,
+    TYPE_CONDITIONS,
     TYPE_CUPS,
     TYPE_DRONES,
     TYPE_QUEENS,
@@ -217,6 +218,7 @@ async function repopulateRedisQueue() {
         TYPE_CELLS,
         TYPE_QUEENS,
         TYPE_CUPS,
+        TYPE_CONDITIONS,
         TYPE_VARROA,
         TYPE_VARROA_BOTTOM,
         NOTIFY_JOB,

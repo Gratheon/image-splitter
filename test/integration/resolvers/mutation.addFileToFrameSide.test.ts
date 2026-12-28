@@ -8,7 +8,7 @@ jest.mock('graphql-upload/GraphQLUpload.mjs', () => ({
 import { resolvers } from '../../../src/graphql/resolvers';
 import config from '../../../src/config';
 import fileModel from '../../../src/models/file';
-import { TYPE_BEES, TYPE_CELLS, TYPE_CUPS, TYPE_DRONES, TYPE_QUEENS } from '../../../src/models/jobs';
+import { TYPE_BEES, TYPE_CELLS, TYPE_CONDITIONS, TYPE_CUPS, TYPE_DRONES, TYPE_QUEENS } from '../../../src/models/jobs';
 import jobs from '../../../src/models/jobs';
 import { sql, storage } from '../../../src/models/storage';
 import { nextId, registerResolverIntegrationLifecycle } from './helpers';
@@ -66,7 +66,7 @@ describe('Mutation.addFileToFrameSide resolver (integration)', () => {
     }
   });
 
-  test('queues queen cup classification only when jev is configured', async () => {
+  test('queues queen cup and frame condition checks only when jev is configured', async () => {
     const uid = nextId();
     const frameSideId = nextId();
     const hiveId = nextId();
@@ -77,7 +77,9 @@ describe('Mutation.addFileToFrameSide resolver (integration)', () => {
     try {
       await resolvers.Mutation.addFileToFrameSide({}, { frameSideId, fileId, hiveId }, { uid: String(uid) });
 
-      expect(addJobSpy.mock.calls.map((call) => call[0])).toContain(TYPE_CUPS);
+      expect(addJobSpy.mock.calls.map((call) => call[0])).toEqual(
+        expect.arrayContaining([TYPE_CUPS, TYPE_CONDITIONS])
+      );
       const cups = await storage().query(sql`
         SELECT file_id FROM files_frame_side_queen_cups
         WHERE file_id = ${fileId} AND frame_side_id = ${frameSideId} AND user_id = ${uid}

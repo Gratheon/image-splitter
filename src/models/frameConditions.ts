@@ -5,6 +5,7 @@ import { downloadS3FileToLocalTmp } from '../workers/common/downloadFile';
 import { roundToDecimal } from '../workers/common/common';
 import fileModel from './file';
 import * as imageModel from './image';
+import jobs, { TYPE_CONDITIONS } from './jobs';
 import { askYesNoQuestionsAboutImage, isJevConfigured, YesNoQuestion } from './jev';
 import { storage } from './storage';
 
@@ -98,6 +99,24 @@ async function save(conditions: StoredCondition[], fileId: number, frameSideId: 
     );
 }
 
+async function askAboutFile(file): Promise<StoredCondition[]> {
+    file.url = fileModel.getUrl(file);
+    file.localFilePath = imageModel.getOriginalFileLocalPath(file.user_id, file.filename, file.hash);
+    await downloadS3FileToLocalTmp(file);
+
+    const questions = Object.fromEntries(
+        Object.entries(FRAME_CONDITIONS).map(([type, { question }]) => [type, question])
+    );
+    const probabilities = await askYesNoQuestionsAboutImage(file.localFilePath, questions);
+    const conditions = Object.entries(probabilities).map(([type, probability]) => ({
+        type,
+        probability: roundToDecimal(probability, 2),
+    }));
+    logger.info('Frame conditions checked', { fileId: file.file_id, conditions });
+
+    return conditions;
+}
+
 export default {
     getByFrameSideId: async function (frameSideId: number, uid: number): Promise<FrameCondition[] | null> {
         return withVerdict((await getCurrentFile(frameSideId, uid))?.conditions ?? null);
@@ -116,23 +135,36 @@ export default {
             throw new Error('Photo check is not available');
         }
 
-        file.url = fileModel.getUrl(file);
-        file.localFilePath = imageModel.getOriginalFileLocalPath(file.user_id, file.filename, file.hash);
-        await downloadS3FileToLocalTmp(file);
-
-        const questions = Object.fromEntries(
-            Object.entries(FRAME_CONDITIONS).map(([type, { question }]) => [type, question])
-        );
-        const probabilities = await askYesNoQuestionsAboutImage(file.localFilePath, questions);
-        const conditions = Object.entries(probabilities).map(([type, probability]) => ({
-            type,
-            probability: roundToDecimal(probability, 2),
-        }));
-        logger.info('Frame conditions checked', { fileId: file.file_id, frameSideId, conditions });
-
+        const conditions = await askAboutFile(file);
         await save(conditions, file.file_id, frameSideId, uid);
 
         return withVerdict(conditions)!;
+    },
+
+    isCheckPending: async function (frameSideId: number, uid: number): Promise<boolean> {
+        const file = await getCurrentFile(frameSideId, uid);
+        return file ? jobs.isPending(TYPE_CONDITIONS, file.file_id) : false;
+    },
+
+    checkFile: async function (fileId: number): Promise<void> {
+        const [file] = await storage().query(
+            sql`SELECT t1.user_id, t1.file_id,
+                       t2.filename, t2.width, t2.height, t2.hash, t2.url_version, t2.ext, COALESCE(t2.storage_user_id, t2.user_id) AS storage_user_id
+                FROM files_frame_side_rel t1
+                         INNER JOIN files t2 ON t1.file_id = t2.id
+                WHERE t1.file_id = ${fileId}
+                  AND t1.conditions IS NULL
+                LIMIT 1`
+        );
+        if (!file) return;
+
+        const conditions = await askAboutFile(file);
+        await storage().query(
+            sql`UPDATE files_frame_side_rel
+                SET conditions = ${JSON.stringify(conditions)}
+                WHERE file_id = ${fileId}
+                  AND conditions IS NULL`
+        );
     },
 
     /** Keeps the probability, so that wrong answers can be used to tune thresholds */

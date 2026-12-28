@@ -9,6 +9,7 @@ export const TYPE_RESIZE = "resize";
 export const TYPE_CELLS = "cells";
 export const TYPE_QUEENS = "queens";
 export const TYPE_CUPS = "cups";
+export const TYPE_CONDITIONS = "conditions";
 export const TYPE_VARROA = "varroa";
 export const TYPE_VARROA_BOTTOM = "varroa_bottom";
 export const TYPE_BEES = "bees";
